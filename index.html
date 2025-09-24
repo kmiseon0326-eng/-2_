@@ -1,0 +1,213 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Present Progressive Tense Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cerebri+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cerebri Sans', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #a1c4fd, #ffb1c1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .quiz-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+        .question {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        input[type="text"] {
+            padding: 12px;
+            font-size: 1.1em;
+            width: 80%;
+            max-width: 300px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        input[type="text"]:focus {
+            border-color: #ff6f91;
+            box-shadow: 0 0 8px rgba(255, 111, 145, 0.5);
+            outline: none;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 1.1em;
+            margin: 10px;
+            cursor: pointer;
+            background-color: #ff6f91;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            transition: transform 0.2s, background-color 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        button:hover:not(:disabled) {
+            transform: scale(1.1);
+            background-color: #ff8ba7;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .feedback {
+            margin-top: 15px;
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+        .feedback.correct {
+            color: #28a745;
+        }
+        .feedback.wrong {
+            color: #dc3545;
+        }
+        .score {
+            font-size: 1.5em;
+            margin-top: 20px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-container">
+        <h1>Present Progressive Tense Quiz</h1>
+        <div id="question" class="question"></div>
+        <input type="text" id="answer" placeholder="Your answer">
+        <div>
+            <button id="submitBtn" onclick="checkAnswer()">Submit 🚀</button>
+            <button id="nextBtn" onclick="nextQuestion()" disabled>Next 🔄</button>
+        </div>
+        <div id="feedback" class="feedback"></div>
+        <div id="score" class="score"></div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "1. She _____ (dance) in her room.", a: "is dancing" },
+            { q: "2. My dad _____ (drive) a car.", a: "is driving" },
+            { q: "3. I _____ (write) a letter.", a: "am writing" },
+            { q: "4. The baby _____ (sleep) in his bed.", a: "is sleeping" },
+            { q: "5. It _____ (rain) outside.", a: "is raining" },
+            { q: "6. You _____ (read) a book.", a: "are reading" },
+            { q: "7. The cat _____ (climb) a tree.", a: "is climbing" },
+            { q: "8. I _____ (sing) a song.", a: "am singing" },
+            { q: "9. We _____ (watch) a movie.", a: "are watching" },
+            { q: "10. He _____ (play) with his dog.", a: "is playing" },
+            { q: "11. They _____ (build) a sandcastle.", a: "are building" },
+            { q: "12. The birds _____ (fly) in the sky.", a: "are flying" },
+            { q: "13. I _____ (drink) milk.", a: "am drinking" },
+            { q: "14. It _____ (snow) now.", a: "is snowing" },
+            { q: "15. We _____ (swim) in the pool.", a: "are swimming" },
+            { q: "16. She _____ (eat) an apple.", a: "is eating" },
+            { q: "17. They _____ (run) in the park.", a: "are running" },
+            { q: "18. My mom _____ (cook) dinner.", a: "is cooking" },
+            { q: "19. He _____ (draw) a picture.", a: "is drawing" },
+            { q: "20. You _____ (listen) to music.", a: "are listening" }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+
+        function loadQuestion() {
+            document.getElementById('question').innerText = questions[currentQuestion].q;
+            document.getElementById('answer').value = '';
+            document.getElementById('feedback').innerText = '';
+            document.getElementById('feedback').className = 'feedback';
+            document.getElementById('submitBtn').disabled = false;
+            document.getElementById('nextBtn').disabled = true;
+            document.getElementById('answer').focus();
+        }
+
+        function checkAnswer() {
+            const userAnswer = document.getElementById('answer').value.trim().toLowerCase();
+            const correctAnswer = questions[currentQuestion].a.toLowerCase();
+            const feedback = document.getElementById('feedback');
+
+            if (userAnswer === correctAnswer) {
+                feedback.innerText = "Correct! 😊";
+                feedback.className = 'feedback correct';
+                score++;
+            } else {
+                feedback.innerText = `Wrong! ❌ The correct answer is: ${questions[currentQuestion].a}`;
+                feedback.className = 'feedback wrong';
+            }
+
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('nextBtn').disabled = false;
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                loadQuestion();
+            } else {
+                document.getElementById('question').innerText = '';
+                document.getElementById('answer').style.display = 'none';
+                document.getElementById('submitBtn').style.display = 'none';
+                document.getElementById('nextBtn').style.display = 'none';
+                document.getElementById('feedback').innerText = '';
+                document.getElementById('score').innerText = `Quiz completed! You got ${score} out of ${questions.length} correct.`;
+            }
+        }
+
+        // Load the first question
+        loadQuestion();
+    </script>
+</body>
+</html>
